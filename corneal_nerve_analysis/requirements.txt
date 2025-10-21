@@ -1,0 +1,4 @@
+torch
+timm
+opencv-python
+segmentation-models-pytorch
