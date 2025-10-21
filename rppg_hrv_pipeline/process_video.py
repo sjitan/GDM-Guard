@@ -5,6 +5,7 @@ import pyhrv.time_domain as td
 import pyhrv.frequency_domain as fd
 import argparse
 import os
+import json
 
 def extract_ppg_signal(video_path):
     """
@@ -44,13 +45,14 @@ def extract_ppg_signal(video_path):
     cap.release()
     return ppg_signal, fps
 
-def process_ppg_signal(ppg_signal, fps):
+def process_ppg_signal(ppg_signal, fps, output_path=None):
     """
     Processes the raw PPG signal to find RR-intervals (NNI).
 
     Args:
         ppg_signal (list): The raw PPG signal.
         fps (float): The frames per second of the video.
+        output_path (str, optional): Path to save the signal and peaks. Defaults to None.
 
     Returns:
         list: A list of NN-intervals in milliseconds.
@@ -67,6 +69,15 @@ def process_ppg_signal(ppg_signal, fps):
     # Find peaks in the signal
     peaks, _ = scipy.signal.find_peaks(filtered_signal, distance=int(fps * 0.3))
 
+    # Save signal and peaks if an output path is provided
+    if output_path:
+        with open(output_path, 'w') as f:
+            json.dump({
+                'signal': filtered_signal.tolist(),
+                'peaks': peaks.tolist(),
+                'fps': fps
+            }, f)
+
     # Calculate NN-intervals in milliseconds for pyhrv
     nni = np.diff(peaks) / fps * 1000
 
@@ -75,6 +86,7 @@ def process_ppg_signal(ppg_signal, fps):
 def main():
     parser = argparse.ArgumentParser(description="Process a video file to extract HRV metrics.")
     parser.add_argument('video_path', type=str, help="The path to the video file.")
+    parser.add_argument('--out_signal', type=str, help="Path to save the processed signal and peaks.", default=None)
     args = parser.parse_args()
 
     video_path = args.video_path
@@ -89,7 +101,7 @@ def main():
 
         print(f"Extracted raw PPG signal with {len(ppg_signal)} data points. FPS: {fps}")
 
-        nni = process_ppg_signal(ppg_signal, fps)
+        nni = process_ppg_signal(ppg_signal, fps, args.out_signal)
 
         if len(nni) < 5: # pyhrv may require more data points for some calculations
             print("Not enough NN-intervals found to perform robust HRV analysis.")
@@ -99,7 +111,7 @@ def main():
 
         # Perform HRV analysis using pyhrv
         time_domain_features = td.time_domain(nni=nni)
-        freq_domain_features = fd.welch_psd(nni=nni, show=False) # Set show=False to prevent plot from displaying
+        freq_domain_features = fd.welch_psd(nni=nni, show=False)
 
         print("\n--- HRV Analysis Results (using pyhrv) ---")
         print("\nTime Domain Features:")

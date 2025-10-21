@@ -1,57 +1,57 @@
-# GDMGuard
-AI-enabled early-pregnancy **GDM risk triage** + postpartum follow-through (Boston pilot demo).
-[https://youtu.be/P_uuaGIJ_EQ](https://youtu.be/FO4qJDFnGwM)
+# Adaptive Neuromodulation System - Rapid Prototyping
 
-## Quick run (local)
-**Demo (CLI, writes features + recommendation)**
-- macOS/Linux/WSL: `./run_demo.sh`
-- Windows (PowerShell): `bash run_demo.sh` (from Git Bash/MSYS2)
+This repository contains the initial software scaffolding for the Adaptive Neuromodulation System, a project aimed at developing a non-invasive, AI-driven therapeutic platform for Painful Diabetic Neuropathy (DPN).
 
-**Qt HUD (overlay + live telemetry)**
-- macOS/Linux/WSL: `./run_qt.sh`
-- Windows (PowerShell): `bash run_qt.sh`
+This codebase represents the first phase of rapid prototyping, with a focus on establishing the foundational components for the three core software workstreams.
 
-Outputs:
-- `sessions/vis_metrics.json` (PERCLOS, blinks, neck_norm)
-- `sessions/session_*.csv` (agent log)
-- `reports/` (snapshot figure if generated)
+## Current Status
 
-## What’s here
-- `apps/qt_app.py` – Qt HUD visualizer for the selfie metrics
-- `apps/cli_visualize.py` – headless selfie pass (JSON metrics)
-- `apps/extract_selfie_features.py` – rPPG HR/stability, PERCLOS/blinks, neck proxy
-- `apps/agent_cli.py` – merges selfie + intake → risk tier + next steps
-- `lib/rppg_utils.py` – rPPG/ROI and face-mesh helpers
-- `scripts/generate_dataset.py` – synthetic cohort across **T1, T2, T3, T4** with labels:
-  `GDM_dx`, `pp_glucose_test_done_T4`, `incident_T2D_12m`, `weight_retention_12m`
+The project is organized into three main directories, each corresponding to a parallel development task:
 
-## Model ladder (triage stack)
-- **M0:** Core clinical (age, BMI, parity, prior GDM, family DM, ethnicity)
-- **M1:** + **GWG** features (gwg_slope_kg_per_wk, gwg_dev_from_IOM) aggregated **T1–T3**
-- **M2:** + **Selfie vitals** (rPPG HR/stability proxy, PERCLOS/blinks, neck_norm, optional sleep)
-- **M3:** + **PRS** bin (optional: `PRS_0to10`, `PRS_missing`)
-- Downstream: predict `pp_glucose_test_done_T4`, `incident_T2D_12m`
+### 1. rPPG-to-HRV Pipeline (`rppg_hrv_pipeline/`)
 
-## Stages captured
-- **T1:** 6–13 wks • **T2:** 18–26 wks • **T3:** 28–32 wks • **T4:** ~12 wks postpartum
+-   **Status:** Functional Prototype
+-   **Description:** This module contains a Python script that can process a video file to extract a raw photoplethysmography (PPG) signal and compute a full suite of Heart Rate Variability (HRV) metrics.
+-   **Next Steps:**
+    -   Validate the pipeline's accuracy against established public datasets (e.g., UBFC-rPPG, PURE).
+    -   Benchmark the latency and power consumption of the model for on-device feasibility.
 
-## Open-source stack
-OpenCV • MediaPipe Face Mesh • NumPy • Pandas • Matplotlib • PySide6 (Qt) • Python 3.11
+### 2. Corneal Nerve Analysis (`corneal_nerve_analysis/`)
 
-## Notes
-- Seed video is included at `seeds/gdm_sample.mp4` for instant runs.
-- This is a **synthetic/demo** pipeline; no PHI; not a medical device.
+-   **Status:** Foundational Scaffolding
+-   **Description:** This module contains a script that defines the deep learning model architecture (UNet with a ConvNeXt backbone) for analyzing Corneal Confocal Microscopy (CCM) images.
+-   **Next Steps:**
+    -   Implement a data loading and preprocessing pipeline for the public CORN dataset.
+    -   Build and implement a training loop to train the segmentation model.
+    -   Develop an inference script to quantify Corneal Nerve Fiber Density (CNFD) from new images.
 
-## References (selected)
-1. NCHS. Births: Provisional Data for 2023. CDC/NCHS, 2024.
-2. CDC. Gestational Diabetes trends (2016–2021).
-3. ACOG. Gestational Diabetes—screening 24–28 wks; risk-based earlier.
-4. ADA. Standards of Care in Diabetes—2024: Pregnancy.
-5. Tovar A, et al. Postpartum screening after GDM—systematic review. Matern Child Health J. 2011.
-6. Martínez-Portilla RJ, et al. First-trimester GDM prediction with easy-to-obtain variables (MIDO-GDM). Sci Rep. 2024.
+### 3. Control Policy Simulation (`control_policy_simulation/`)
 
-## Selfie vitals (what you’ll see)
-- **rPPG** (face-based HR & stability proxy) in the Qt HUD and selfie extractor
-- **Fatigue cues**: PERCLOS, blinks/min
-- **Neck proxy**: neck_norm metric (edema/neck circumference proxy)
+-   **Status:** Functional Prototype (Simplified Environment)
+-   **Description:** This module contains a working simulation of a contextual bandit agent learning to make therapeutic decisions in a simplified `gymnasium` environment that mimics a patient's state.
+-   **Next Steps:**
+    -   Integrate the reinforcement learning agent with the FDA-accepted UVA/Padova Type 1 Diabetes Mellitus Simulator (T1DMS) for realistic *in-silico* trials.
+    -   Evolve the agent from a simple contextual bandit to a more advanced Constrained Policy Optimization (CPO) algorithm.
 
+### 4. User Interface (`main_app.py`)
+
+-   **Status:** Functional Prototype
+-   **Description:** A simple desktop application built with PySide6 that provides a graphical interface for the `rppg_hrv_pipeline`. It allows a user to select a video, run the analysis, and view the HRV metrics and a plot of the PPG signal.
+-   **Next Steps:**
+    -   Integrate the other pipelines into the UI as they become more mature.
+    -   Enhance the UI with more advanced data visualization and user feedback features.
+
+## Getting Started
+
+1.  **Install dependencies:**
+    ```bash
+    pip install -r requirements.txt
+    pip install -r rppg_hrv_pipeline/requirements.txt
+    pip install -r corneal_nerve_analysis/requirements.txt
+    pip install -r control_policy_simulation/requirements.txt
+    pip install git+https://github.com/cadene/pretrained-models.pytorch.git
+    ```
+2.  **Run the UI:**
+    ```bash
+    python main_app.py
+    ```
